@@ -235,6 +235,9 @@ namespace FStudio.UIToolkit {
                 Debug.LogException(exception);
                 EventManager.Trigger<BigLoadingEvent>(null);
                 EventManager.Trigger(new ErrorEvent("The match could not be started. " + exception.Message));
+            } finally {
+                // the match is running (or failed): release the guard so pause → leave works.
+                busy = false;
             }
         }
 
@@ -687,13 +690,18 @@ namespace FStudio.UIToolkit {
 
             EventManager.Trigger(new BigLoadingEvent());
 
-            if (MatchEngineLoader.Current != null) {
-                await MatchEngineLoader.Current.UnloadMatch();
+            try {
+                if (MatchEngineLoader.Current != null) {
+                    await MatchEngineLoader.Current.UnloadMatch();
+                }
+            } catch (Exception exception) {
+                Debug.LogException(exception);
+            } finally {
+                EventManager.Trigger(new CloseAllPanelsEvent());
+                EventManager.Trigger(new MainMenuEvent());
+                EventManager.Trigger<BigLoadingEvent>(null);
+                busy = false;
             }
-
-            EventManager.Trigger(new CloseAllPanelsEvent());
-            EventManager.Trigger(new MainMenuEvent());
-            EventManager.Trigger<BigLoadingEvent>(null);
         }
 
         // =====================================================================
