@@ -7,7 +7,7 @@
         <ui:VisualElement name="prematch" class="prematch">
             <ui:VisualElement class="cis-fill cis-grad-menu" picking-mode="Ignore" />
 
-            <ui:VisualElement class="menu__topbar" picking-mode="Ignore">
+            <ui:VisualElement class="menu__topbar cis-safe" picking-mode="Ignore">
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
                     <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
                         <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
@@ -23,7 +23,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="prematch__row" picking-mode="Ignore">
+            <ui:VisualElement class="prematch__row cis-safe" picking-mode="Ignore">
                 <ui:Instance template="TeamSheet" name="home-sheet" class="sheet-slot" picking-mode="Ignore" />
 
                 <ui:VisualElement class="prematch__center" picking-mode="Ignore">
@@ -43,7 +43,7 @@
                 <ui:Instance template="TeamSheet" name="away-sheet" class="sheet-slot" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="menu__footer" picking-mode="Ignore">
+            <ui:VisualElement class="menu__footer cis-safe-bar" picking-mode="Ignore">
                 <ui:Label text="CHECK THE LINE-UPS, PICK YOUR KITS AND KICK OFF" class="menu__footer-text" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-grow" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-hints" picking-mode="Ignore">
@@ -64,7 +64,7 @@
         </ui:VisualElement>
 
         <!-- =============================== HUD =============================== -->
-        <ui:VisualElement name="scoreboard" class="scoreboard" picking-mode="Ignore">
+        <ui:VisualElement name="scoreboard" class="scoreboard cis-safe" picking-mode="Ignore">
             <ui:VisualElement class="scoreboard__brand" picking-mode="Ignore">
                 <ui:Label text="CIS" class="scoreboard__brand-text" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -92,19 +92,19 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="tactic-home" class="tactic tactic--home" picking-mode="Ignore">
+        <ui:VisualElement name="tactic-home" class="tactic tactic--home cis-safe" picking-mode="Ignore">
             <ui:Label name="tactic-home-team" text="HOME TACTIC" class="tactic__team" picking-mode="Ignore" />
             <ui:Label name="tactic-home-name" text="BALANCED" class="tactic__name" picking-mode="Ignore" />
             <ui:VisualElement name="tactic-home-meter" class="tactic__meter" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="tactic-away" class="tactic tactic--away" picking-mode="Ignore">
+        <ui:VisualElement name="tactic-away" class="tactic tactic--away cis-safe" picking-mode="Ignore">
             <ui:Label name="tactic-away-team" text="AWAY TACTIC" class="tactic__team" picking-mode="Ignore" />
             <ui:Label name="tactic-away-name" text="BALANCED" class="tactic__name" picking-mode="Ignore" />
             <ui:VisualElement name="tactic-away-meter" class="tactic__meter" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="ticker" class="ticker" picking-mode="Ignore">
+        <ui:VisualElement name="ticker" class="ticker cis-safe-bottom" picking-mode="Ignore">
             <ui:VisualElement class="ticker__side" picking-mode="Ignore">
                 <cis:CISCrest name="ticker-home-crest" class="ticker__crest" picking-mode="Ignore" />
                 <ui:VisualElement name="ticker-home-player" class="ticker__player" picking-mode="Ignore">
@@ -148,7 +148,7 @@
         </ui:VisualElement>
 
         <!-- kick off / score update / full time board -->
-        <ui:VisualElement name="board" class="board" picking-mode="Ignore">
+        <ui:VisualElement name="board" class="board cis-safe" picking-mode="Ignore">
             <ui:VisualElement class="board__card" picking-mode="Ignore">
                 <ui:VisualElement class="board__accent cis-grad-accent" picking-mode="Ignore" />
                 <ui:Label name="board-eyebrow" text="CIS ARENA" class="board__eyebrow" picking-mode="Ignore" />
@@ -178,8 +178,8 @@
         <!-- =============================== PAUSE =============================== -->
         <ui:VisualElement name="pause" class="pause">
             <ui:VisualElement class="pause__backdrop cis-fill" picking-mode="Ignore" />
-            <ui:VisualElement class="pause__left" picking-mode="Ignore">
-                <ui:VisualElement class="pause__left-bg cis-fill cis-grad-fade-left" picking-mode="Ignore" />
+            <ui:VisualElement class="pause__left cis-safe" picking-mode="Ignore">
+                <ui:VisualElement class="pause__left-bg cis-fill cis-grad-fade-left cis-safe-bleed" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
                     <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
                         <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
@@ -206,7 +206,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="pause__right cis-panel" picking-mode="Ignore">
+            <ui:VisualElement class="pause__right cis-panel cis-safe" picking-mode="Ignore">
                 <ui:Label text="LIVE" class="cis-eyebrow pause__live" picking-mode="Ignore" />
                 <ui:Label text="MATCH FACTS" class="section-title" picking-mode="Ignore" />
                 <ui:VisualElement class="pause__stats-head" picking-mode="Ignore">
@@ -232,7 +232,7 @@
         <!-- =============================== FULL TIME =============================== -->
         <ui:VisualElement name="fulltime" class="fulltime">
             <ui:VisualElement class="cis-fill cis-grad-menu" picking-mode="Ignore" />
-            <ui:VisualElement class="fulltime__content" picking-mode="Ignore">
+            <ui:VisualElement class="fulltime__content cis-safe" picking-mode="Ignore">
                 <ui:Label text="FINAL WHISTLE" class="cis-eyebrow fulltime__eyebrow" picking-mode="Ignore" />
                 <ui:Label text="FULL TIME" class="fulltime__title" picking-mode="Ignore" />
 

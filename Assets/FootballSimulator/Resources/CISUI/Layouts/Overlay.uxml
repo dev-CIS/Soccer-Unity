@@ -13,7 +13,7 @@
                 </ui:VisualElement>
                 <ui:Label name="curtain-title" text="PREPARING MATCH" class="curtain__title" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement class="curtain__footer" picking-mode="Ignore">
+            <ui:VisualElement class="curtain__footer cis-safe" picking-mode="Ignore">
                 <cis:CISLoader picking-mode="Ignore" />
                 <ui:VisualElement class="curtain__tip-wrap" picking-mode="Ignore">
                     <ui:Label text="TIP" class="cis-eyebrow" picking-mode="Ignore" />
@@ -26,7 +26,7 @@
         </ui:VisualElement>
 
         <!-- Small loading toast (LoadingEvent) -->
-        <ui:VisualElement name="toast" class="toast" picking-mode="Ignore">
+        <ui:VisualElement name="toast" class="toast cis-safe" picking-mode="Ignore">
             <cis:CISLoader class="cis-loader--small" picking-mode="Ignore" />
             <ui:Label name="toast-text" text="LOADING" class="toast__text" picking-mode="Ignore" />
         </ui:VisualElement>

@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:cis="FStudio.UIToolkit" editor-extension-mode="False">
     <ui:VisualElement name="touch-root" class="cis-root cis-fill" picking-mode="Ignore">
 
-        <ui:VisualElement name="touch-controls" class="touch__controls cis-fill" picking-mode="Ignore">
+        <ui:VisualElement name="touch-controls" class="touch__controls cis-fill cis-safe" picking-mode="Ignore">
             <!-- floating joystick: touch anywhere in the zone -->
             <ui:VisualElement name="touch-stick-zone" class="touch__stick-zone">
                 <ui:Label text="DRAG TO MOVE" class="touch__stick-hint" picking-mode="Ignore" />
@@ -47,7 +47,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="touch-pause" class="touch__pause">
+        <ui:VisualElement name="touch-pause" class="touch__pause cis-safe">
             <cis:CISIcon kind="Pause" class="touch__pause-icon" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>

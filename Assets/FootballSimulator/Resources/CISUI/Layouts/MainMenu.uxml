@@ -8,7 +8,7 @@
             <ui:VisualElement class="menu__art-fade cis-fill cis-grad-fade-left" picking-mode="Ignore" />
 
             <!-- ============ TOP BAR ============ -->
-            <ui:VisualElement class="menu__topbar" picking-mode="Ignore">
+            <ui:VisualElement class="menu__topbar cis-safe" picking-mode="Ignore">
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
                     <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
                         <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
@@ -25,7 +25,7 @@
             </ui:VisualElement>
 
             <!-- ============ PAGES ============ -->
-            <ui:VisualElement name="pages" class="menu__pages" picking-mode="Ignore">
+            <ui:VisualElement name="pages" class="menu__pages cis-safe" picking-mode="Ignore">
 
                 <!-- HUB -->
                 <ui:VisualElement name="page-hub" class="page hub">
@@ -115,7 +115,7 @@
                     </ui:VisualElement>
 
                     <!-- team picker dialog -->
-                    <ui:VisualElement name="team-picker" class="cis-modal-backdrop">
+                    <ui:VisualElement name="team-picker" class="cis-modal-backdrop cis-safe-bleed-x">
                         <ui:VisualElement class="cis-modal team-picker">
                             <ui:VisualElement class="cis-modal__accent cis-grad-accent" picking-mode="Ignore" />
                             <ui:Label name="team-picker-eyebrow" text="HOME TEAM" class="cis-eyebrow" picking-mode="Ignore" />
@@ -164,7 +164,7 @@
                 </ui:VisualElement>
 
                 <!-- QUIT CONFIRM -->
-                <ui:VisualElement name="quit-dialog" class="cis-modal-backdrop">
+                <ui:VisualElement name="quit-dialog" class="cis-modal-backdrop cis-safe-bleed-x">
                     <ui:VisualElement class="cis-modal">
                         <ui:VisualElement class="cis-modal__accent quit__accent" picking-mode="Ignore" />
                         <ui:Label text="QUIT GAME" class="cis-modal__title cis-display" picking-mode="Ignore" />
@@ -178,7 +178,7 @@
             </ui:VisualElement>
 
             <!-- ============ FOOTER ============ -->
-            <ui:VisualElement class="menu__footer" picking-mode="Ignore">
+            <ui:VisualElement class="menu__footer cis-safe-bar" picking-mode="Ignore">
                 <ui:Label text="CIS SOCCER  ·  DEMO PROJECT" class="menu__footer-text" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-grow" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-hints" picking-mode="Ignore">
