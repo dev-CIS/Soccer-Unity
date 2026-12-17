@@ -958,10 +958,12 @@
 }
 
 .fulltime__eyebrow {
+    flex-shrink: 0;
     color: var(--cis-accent);
 }
 
 .fulltime__title {
+    flex-shrink: 0;
     -unity-font: url("../../../Arts/UI/Fonts/Oswald-Bold.ttf");
     -unity-font-definition: url("../../../Arts/UI/Fonts/Oswald-Bold.ttf");
     font-size: 72px;
@@ -973,6 +975,9 @@
     flex-direction: row;
     align-items: flex-start;
     margin-top: 12px;
+    /* long scorer lists are clipped here instead of pushing the button off screen. */
+    flex-shrink: 1;
+    overflow: hidden;
 }
 
 .fulltime__team {
@@ -982,6 +987,7 @@
 }
 
 .fulltime__crest {
+    flex-shrink: 0;
     width: 132px;
     height: 132px;
 }
@@ -994,6 +1000,7 @@
 }
 
 .fulltime__scorers {
+    flex-shrink: 0;
     margin-top: 4px;
     align-items: center;
 }
@@ -1025,6 +1032,7 @@
 }
 
 .fulltime__stats {
+    flex-shrink: 0;
     width: 1400px;
     flex-direction: row;
     margin-top: 22px;
@@ -1043,6 +1051,7 @@
 }
 
 .fulltime__actions {
+    flex-shrink: 0;
     margin-top: 22px;
 }
 

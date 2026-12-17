@@ -24,7 +24,7 @@ namespace FStudio.UIToolkit {
         private const long KickOffBoardMs = 3200;
         private const long GoalFlashMs = 3800;
         private const long TacticVisibleMs = 4000;
-        private const long FullTimeStatsDelayMs = 3000;
+        private const float FullTimeStatsDelaySeconds = 3f;
 
         private UIDocument document;
         private VisualElement root;
@@ -81,6 +81,7 @@ namespace FStudio.UIToolkit {
         private bool kickedOffOnce;
         private bool finished;
         private bool busy;
+        private float fullTimeAt = -1f; // unscaled time, negative when not scheduled.
 
         private readonly List<(PlayerEntry player, int minute)> homeScorers = new List<(PlayerEntry, int)>();
         private readonly List<(PlayerEntry player, int minute)> awayScorers = new List<(PlayerEntry, int)>();
@@ -133,6 +134,17 @@ namespace FStudio.UIToolkit {
 
         private void Update() {
             liveStats?.Tick();
+
+            // the match must never stay frozen without the menu that unfreezes it.
+            if (MatchPause.IsPaused && !pause.IsOpen) {
+                Debug.LogWarning("[CISMatchUI] Paused without a pause menu, resuming.");
+                MatchPause.Resume();
+            }
+
+            if (fullTimeAt >= 0f && Time.unscaledTime >= fullTimeAt) {
+                fullTimeAt = -1f;
+                EventManager.Trigger(new MatchStatisticsEvent());
+            }
         }
 
         // =====================================================================
@@ -491,6 +503,11 @@ namespace FStudio.UIToolkit {
             boardHide?.Pause();
             board.Show();
 
+            if (pause.IsOpen) {
+                // the kick-off timers run in real time: don't cover the pause menu.
+                pause.Root.BringToFront();
+            }
+
             if (hideAfterMs > 0) {
                 boardHide = board.Root.schedule.Execute(() => board.Hide());
                 boardHide.StartingIn(hideAfterMs);
@@ -551,11 +568,10 @@ namespace FStudio.UIToolkit {
             EventManager.Trigger<ShowScoreboardEvent>(null);
             EventManager.Trigger(new InfoboardEvent());
 
-            root.schedule.Execute(() => {
-                if (finished) {
-                    EventManager.Trigger(new MatchStatisticsEvent());
-                }
-            }).StartingIn(FullTimeStatsDelayMs);
+            // the match is over: no more pausing, the report (with the way back to the
+            // main menu) is next.
+            GameInput.SwitchToUI();
+            fullTimeAt = Time.unscaledTime + FullTimeStatsDelaySeconds;
         }
 
         private void OnMatchStatistics(MatchStatisticsEvent matchStatisticsEvent) {
@@ -573,7 +589,7 @@ namespace FStudio.UIToolkit {
 
         private void BuildPause() {
             pause = new CISScreen(CISUI.Q<VisualElement>(root, "pause"), true) {
-                OnCancel = Resume
+                OnCancel = MatchPause.Resume
             };
 
             pauseHomeCrest = CISUI.Q<CISCrest>(root, "pause-home-crest");
@@ -587,7 +603,7 @@ namespace FStudio.UIToolkit {
             pauseStatsAway = CISUI.Q<Label>(root, "pause-stats-away");
 
             pauseResume = CISUI.Q<CISButton>(root, "pause-resume");
-            pauseResume.clicked += Resume;
+            pauseResume.clicked += MatchPause.Resume;
 
             pauseCamera = CISUI.Q<CISSpinner>(root, "pause-camera");
             pauseCamera.SetOptions(CISSettings.CameraLabels, CISSettings.Camera);
@@ -613,7 +629,7 @@ namespace FStudio.UIToolkit {
             var stay = CISUI.Q<CISButton>(root, "leave-no");
             var confirm = CISUI.Q<CISButton>(root, "leave-yes");
             stay.clicked += () => leaveDialog.Hide();
-            confirm.clicked += LeaveMatch;
+            confirm.clicked += ReturnToMainMenu;
             leaveDialog.DefaultFocus = stay;
         }
 
@@ -621,6 +637,10 @@ namespace FStudio.UIToolkit {
             if (matchPauseEvent == null) {
                 leaveDialog.HideImmediate();
                 pause.Hide();
+
+                if (!finished) {
+                    GameInput.SwitchToMatchEngine();
+                }
                 return;
             }
 
@@ -645,36 +665,24 @@ namespace FStudio.UIToolkit {
             pause.Show(pauseResume);
         }
 
-        private void Resume() {
-            if (!pause.IsOpen) {
-                return;
-            }
-
-            leaveDialog.HideImmediate();
-            pause.Hide();
-
-            GameInput.SwitchToMatchEngine();
-
-            if (MatchPause.IsPaused) {
-                MatchPause.Pause(); // toggles back to playing.
-            }
-        }
-
-        private async void LeaveMatch() {
+        /// <summary>
+        /// Unloads the match and opens the main menu, from the pause menu or after full time.
+        /// </summary>
+        private async void ReturnToMainMenu() {
             if (busy) {
                 return;
             }
 
             busy = true;
             finished = true;
+            fullTimeAt = -1f;
 
             leaveDialog.HideImmediate();
             pause.HideImmediate();
+            fulltime.Hide();
             liveStats.Stop();
 
-            if (MatchPause.IsPaused) {
-                MatchPause.Pause();
-            }
+            MatchPause.Resume();
 
             EventManager.Trigger(new BigLoadingEvent());
 
@@ -698,7 +706,7 @@ namespace FStudio.UIToolkit {
 
         private void BuildFullTime() {
             fulltime = new CISScreen(CISUI.Q<VisualElement>(root, "fulltime"), true) {
-                OnCancel = null
+                OnCancel = ReturnToMainMenu
             };
 
             ftHomeCrest = CISUI.Q<CISCrest>(root, "ft-home-crest");
@@ -713,15 +721,30 @@ namespace FStudio.UIToolkit {
             ftStatsRight = CISUI.Q<VisualElement>(root, "ft-stats-right");
 
             ftContinue = CISUI.Q<CISButton>(root, "ft-continue");
-            ftContinue.clicked += QuitMatch;
+            ftContinue.clicked += ReturnToMainMenu;
 
             fulltime.DefaultFocus = ftContinue;
         }
 
         private void ShowFullTime() {
+            // paused between the final whistle and this report: it replaces the pause menu.
+            MatchPause.Resume();
+
             board.Hide();
             scoreboard.Hide();
 
+            try {
+                FillFullTime();
+            } catch (Exception exception) {
+                // the report is the only way out of a finished match: always open it.
+                Debug.LogException(exception);
+            }
+
+            GameInput.SwitchToUI();
+            fulltime.Show(ftContinue);
+        }
+
+        private void FillFullTime() {
             ftHomeCrest.SetTeam(homeTeam);
             ftAwayCrest.SetTeam(awayTeam);
             ftHomeName.text = CISUI.Upper(homeTeam != null ? homeTeam.TeamName : "HOME");
@@ -750,34 +773,6 @@ namespace FStudio.UIToolkit {
             while (ftStatsLeft.childCount > keep) {
                 ftStatsRight.Add(ftStatsLeft[keep]);
             }
-
-            GameInput.SwitchToUI();
-            fulltime.Show(ftContinue);
-        }
-
-        private async void QuitMatch() {
-            if (busy) {
-                return;
-            }
-
-            busy = true;
-
-            if (MatchEngineLoader.Current == null) {
-                busy = false;
-                return;
-            }
-
-            fulltime.Hide();
-
-            EventManager.Trigger(new BigLoadingEvent());
-
-            await MatchEngineLoader.Current.UnloadMatch();
-
-            // back to main menu (same order the previous statistics panel used).
-            EventManager.Trigger<InfoboardEvent>(null);
-            EventManager.Trigger<MatchCompleteEvent>(null);
-            EventManager.Trigger(new MainMenuEvent());
-            EventManager.Trigger<BigLoadingEvent>(null);
         }
 
         // =====================================================================
@@ -791,6 +786,7 @@ namespace FStudio.UIToolkit {
 
         private void OnCloseAll(CloseAllPanelsEvent _) {
             prematch?.Hide();
+            MatchPause.Resume();
             leaveDialog?.HideImmediate();
             pause?.Hide();
             fulltime?.Hide();

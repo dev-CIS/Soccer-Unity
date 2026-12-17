@@ -252,7 +252,7 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement class="cis-actions fulltime__actions" picking-mode="Ignore">
-                    <cis:CISButton name="ft-continue" label="CONTINUE" icon="ChevronRight" class="cis-btn--primary cis-btn--large" />
+                    <cis:CISButton name="ft-continue" label="MAIN MENU" icon="ChevronRight" class="cis-btn--primary cis-btn--large" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

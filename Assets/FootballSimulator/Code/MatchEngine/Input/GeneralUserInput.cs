@@ -15,7 +15,7 @@ namespace FStudio.MatchEngine.Input {
                 return false;
             }
 
-            MatchPause.Pause();
+            MatchPause.Toggle();
 
             return true;
         }
