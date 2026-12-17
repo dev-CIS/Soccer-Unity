@@ -82,6 +82,15 @@ namespace FStudio.MatchEngine {
 
         [SerializeField] private float matchSpeed = 0.5f;
 
+        private const float FULL_TIME_MINUTES = 90;
+
+        /// <summary>
+        /// Longest time (seconds, game speed) the match goes on after 90' before it is ended wherever the ball is.
+        /// </summary>
+        private const float MAX_ADDED_TIME = 15;
+
+        private float addedTime;
+
         private float m_minutes;
         public float minutes {
             get {
@@ -372,6 +381,7 @@ namespace FStudio.MatchEngine {
             MatchTeam team2) {
 
             minutes = 0;
+            addedTime = 0;
 
             GameTeam1.SetTeam(team1);
             GameTeam2.SetTeam(team2);
@@ -596,7 +606,66 @@ namespace FStudio.MatchEngine {
             return tactics;
         }
 
+        /// <summary>
+        /// Time is up: the referee waits for a quiet moment, but never longer than MAX_ADDED_TIME.
+        /// </summary>
+        private bool ShouldEndMatch() {
+            // never in the middle of a goal celebration or a restart that is being set up.
+            if (MatchFlags != MatchStatus.Playing && MatchFlags != MatchStatus.WaitingForKickOff) {
+                return false;
+            }
+
+            if (addedTime >= MAX_ADDED_TIME) {
+                return true;
+            }
+
+            if (MatchFlags != MatchStatus.Playing) {
+                return false;
+            }
+
+            // a keeper has the ball in his hands.
+            if (ball.HolderPlayer != null && ball.HolderPlayer.IsGKUntouchable) {
+                return true;
+            }
+
+            // the ball is around the half way line.
+            var ballX = ball.transform.position.x;
+            float size = fieldEndX / 2.25f;
+            return ballX > size && ballX < fieldEndX - size;
+        }
+
+        private void EndMatch() {
+            Debug.Log("[MatchManager] FinalWhistle");
+
+            // game over. Set before the events, so a failing listener cannot restart the clock.
+            MatchFlags = MatchStatus.Special;
+            minutes = 0;
+            addedTime = 0;
+
+            EventManager.Trigger(new RefereeLastWhistleEvent());
+
+            EventManager.Trigger(new FinalWhistleEvent(GameTeam1.Team.Team, GameTeam2.Team.Team));
+
+            // stop all players.
+            foreach (var player in GameTeam1.GamePlayers.Concat(GameTeam2.GamePlayers).Concat(Referees)) {
+                player.PlayerController.Animator.SetFloat(PlayerAnimatorVariable.Horizontal, 0);
+                player.PlayerController.Animator.SetFloat(PlayerAnimatorVariable.Vertical, 0);
+                // the whistle can interrupt a throw-in.
+                player.PlayerController.Animator.SetBool(PlayerAnimatorVariable.ThrowInIdle, false);
+            }
+            //
+
+            // Stop following.
+            CameraSystem.Current.target = null;
+        }
+
         private void LateUpdate() {
+            // Nothing may act while the game is paused: player timers divide by the time scale,
+            // a kick at time scale 0 would disable that player for good.
+            if (MatchPause.IsPaused) {
+                return;
+            }
+
             if (matchSceneManager != null) {
                 var result = matchSceneManager.UpdateScenes();
                 if (result == ESceneResult.BlockLogic) {
@@ -621,39 +690,15 @@ namespace FStudio.MatchEngine {
             float deltaTime = Time.deltaTime;
             float time = Time.time;
 
-            if (MatchFlags == MatchStatus.Playing) {
-                bool matchShouldContinue = minutes < 90;
+            if (minutes >= FULL_TIME_MINUTES) {
+                addedTime += deltaTime;
 
-                if (!matchShouldContinue) {
-                    var ballPosition = Ball.Current.transform.position;
-                    float size = Current.fieldEndX / 2.25f;
-                    if (ballPosition.x > size && ballPosition.x < Current.fieldEndX - size) {
-                        minutes = 0;
-
-                        Debug.Log("[MatchManager] FinalWhistle");
-
-                        EventManager.Trigger(new RefereeLastWhistleEvent());
-
-                        EventManager.Trigger(new FinalWhistleEvent(GameTeam1.Team.Team, GameTeam2.Team.Team));
-
-                        // game over.
-                        MatchFlags = MatchStatus.Special;
-
-                        // stop all players.
-                        foreach (var player in GameTeam1.GamePlayers.Concat (GameTeam2.GamePlayers).Concat (Referees)) {
-                            player.PlayerController.Animator.SetFloat(PlayerAnimatorVariable.Horizontal, 0);
-                            player.PlayerController.Animator.SetFloat(PlayerAnimatorVariable.Vertical, 0);
-                        }
-                        //
-
-                        // Stop following.
-                        CameraSystem.Current.target = null;
-
-                        return;
-                    }
-                } else {
-                    minutes = Mathf.Min (90, minutes + deltaTime * matchSpeed);
+                if (ShouldEndMatch()) {
+                    EndMatch();
+                    return;
                 }
+            } else if (MatchFlags == MatchStatus.Playing) {
+                minutes = Mathf.Min(FULL_TIME_MINUTES, minutes + deltaTime * matchSpeed);
             }
 
             var team1Tactic = GetTeamEvent(GameTeam1);

@@ -371,6 +371,10 @@ namespace FStudio.UIToolkit {
         }
 
         private void OnKickOff(KickOffEvent _) {
+            if (finished && kickedOffOnce) {
+                return; // a late restart must not cover the full-time report.
+            }
+
             if (kickedOffOnce) {
                 // keep the restart board clear of the live stats ticker.
                 liveStats.Suppress(6f);
@@ -543,6 +547,10 @@ namespace FStudio.UIToolkit {
             if (infoboardEvent == null) {
                 board.Hide();
                 return;
+            }
+
+            if (fulltime.IsOpen) {
+                return; // the report replaced the board.
             }
 
             if (finished) {
