@@ -324,7 +324,7 @@ namespace FStudio.UIToolkit {
         }
 
         private void RefreshVenue() {
-            venue.text = "CIS ARENA  ·  " + CISSettings.DayTimeLabels[(int)CISSettings.DayTime];
+            venue.text = "SOCCER ARENA  ·  " + CISSettings.DayTimeLabels[(int)CISSettings.DayTime];
             RefreshHub();
         }
 

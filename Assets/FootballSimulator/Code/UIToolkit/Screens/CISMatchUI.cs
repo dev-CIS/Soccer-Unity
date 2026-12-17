@@ -183,7 +183,7 @@ namespace FStudio.UIToolkit {
             awaySheet.SetKit(awayKitSelected[1]);
 
             var dayTime = CISSettings.DayTimeLabels[(int)CISSettings.DayTime];
-            prematchVenue.text = "CIS ARENA  ·  " + dayTime;
+            prematchVenue.text = "SOCCER ARENA  ·  " + dayTime;
             prematchDifficulty.text = CISSettings.AILevelLabels[(int)CISSettings.AILevel];
             prematchTime.text = dayTime;
             prematchSide.text = CISSettings.SideLabels[(int)CISSettings.Side];
@@ -366,7 +366,7 @@ namespace FStudio.UIToolkit {
 
             if (!kickedOffOnce) {
                 kickedOffOnce = true;
-                ShowBoard("CIS ARENA  ·  " + CISSettings.DayTimeLabels[(int)CISSettings.DayTime], "KICK OFF", KickOffBoardMs);
+                ShowBoard("SOCCER ARENA  ·  " + CISSettings.DayTimeLabels[(int)CISSettings.DayTime], "KICK OFF", KickOffBoardMs);
             } else {
                 ShowBoard($"{lastMinute}'  ·  PLAY RESTARTS", "SCORE UPDATE", KickOffBoardMs);
             }

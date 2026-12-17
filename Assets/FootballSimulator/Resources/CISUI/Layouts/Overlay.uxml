@@ -6,9 +6,6 @@
             <ui:VisualElement class="cis-fill cis-grad-menu" picking-mode="Ignore" />
             <ui:VisualElement class="curtain__center" picking-mode="Ignore">
                 <ui:VisualElement class="cis-brand cis-brand--large" picking-mode="Ignore">
-                    <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
-                        <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
-                    </ui:VisualElement>
                     <ui:Label text="SOCCER" class="cis-brand__word" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="curtain-title" text="PREPARING MATCH" class="curtain__title" picking-mode="Ignore" />

@@ -9,9 +9,6 @@
 
             <ui:VisualElement class="menu__topbar cis-safe" picking-mode="Ignore">
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
-                    <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
-                        <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
-                    </ui:VisualElement>
                     <ui:Label text="SOCCER" class="cis-brand__word" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__crumb-sep" picking-mode="Ignore" />
@@ -19,7 +16,7 @@
                 <ui:VisualElement class="cis-grow" picking-mode="Ignore" />
                 <ui:VisualElement class="menu__badge" picking-mode="Ignore">
                     <ui:VisualElement class="menu__badge-dot" picking-mode="Ignore" />
-                    <ui:Label name="prematch-venue" text="CIS ARENA" class="menu__badge-text" picking-mode="Ignore" />
+                    <ui:Label name="prematch-venue" text="SOCCER ARENA" class="menu__badge-text" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
@@ -65,9 +62,6 @@
 
         <!-- =============================== HUD =============================== -->
         <ui:VisualElement name="scoreboard" class="scoreboard cis-safe" picking-mode="Ignore">
-            <ui:VisualElement class="scoreboard__brand" picking-mode="Ignore">
-                <ui:Label text="CIS" class="scoreboard__brand-text" picking-mode="Ignore" />
-            </ui:VisualElement>
             <ui:VisualElement class="scoreboard__team" picking-mode="Ignore">
                 <ui:VisualElement class="cis-colors" picking-mode="Ignore">
                     <ui:VisualElement name="sb-home-c1" class="cis-colors__primary" picking-mode="Ignore" />
@@ -151,7 +145,7 @@
         <ui:VisualElement name="board" class="board cis-safe" picking-mode="Ignore">
             <ui:VisualElement class="board__card" picking-mode="Ignore">
                 <ui:VisualElement class="board__accent cis-grad-accent" picking-mode="Ignore" />
-                <ui:Label name="board-eyebrow" text="CIS ARENA" class="board__eyebrow" picking-mode="Ignore" />
+                <ui:Label name="board-eyebrow" text="SOCCER ARENA" class="board__eyebrow" picking-mode="Ignore" />
                 <ui:Label name="board-title" text="KICK OFF" class="board__title" picking-mode="Ignore" />
                 <ui:VisualElement class="board__teams" picking-mode="Ignore">
                     <ui:VisualElement class="board__team" picking-mode="Ignore">
@@ -181,9 +175,6 @@
             <ui:VisualElement class="pause__left cis-safe" picking-mode="Ignore">
                 <ui:VisualElement class="pause__left-bg cis-fill cis-grad-fade-left cis-safe-bleed" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
-                    <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
-                        <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
-                    </ui:VisualElement>
                     <ui:Label text="SOCCER" class="cis-brand__word" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label text="PAUSED" class="pause__title" picking-mode="Ignore" />

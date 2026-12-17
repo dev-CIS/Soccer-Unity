@@ -10,9 +10,6 @@
             <!-- ============ TOP BAR ============ -->
             <ui:VisualElement class="menu__topbar cis-safe" picking-mode="Ignore">
                 <ui:VisualElement class="cis-brand" picking-mode="Ignore">
-                    <ui:VisualElement class="cis-brand__mark" picking-mode="Ignore">
-                        <ui:Label text="CIS" class="cis-brand__mark-text" picking-mode="Ignore" />
-                    </ui:VisualElement>
                     <ui:Label text="SOCCER" class="cis-brand__word" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__crumb-sep" picking-mode="Ignore" />
@@ -98,7 +95,7 @@
                                 <ui:Label text="VS" class="kickoff__vs-text" picking-mode="Ignore" />
                                 <ui:VisualElement class="kickoff__vs-line" picking-mode="Ignore" />
                             </ui:VisualElement>
-                            <ui:Label name="kickoff-venue" text="CIS ARENA" class="kickoff__venue" picking-mode="Ignore" />
+                            <ui:Label name="kickoff-venue" text="SOCCER ARENA" class="kickoff__venue" picking-mode="Ignore" />
 
                             <ui:VisualElement class="kickoff__settings" picking-mode="Ignore">
                                 <cis:CISSpinner name="spin-home" label="HOME TEAM" />
