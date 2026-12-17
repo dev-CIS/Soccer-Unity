@@ -14,12 +14,12 @@ namespace FStudio.UIToolkit {
         private static CISOverlayUI instance;
 
         private static readonly string[] Tips = {
-            "Split the defence with a through pass: W on keyboard, Y on a gamepad.",
-            "Change your team's tactic on the fly with Z / X or the D-pad.",
-            "Switch to the player nearest the ball with Q or LB.",
-            "Shoot with D on keyboard or X on a gamepad.",
-            "Tackle and cross with A on keyboard or B on a gamepad.",
-            "Pause with Esc or Start to change the camera and check live stats.",
+            "Split the defence with a through pass: W on keyboard, THROUGH on screen.",
+            "Change your team's tactic on the fly with Z / X or the TACTIC arrows.",
+            "Switch to the player nearest the ball with Q or the SWITCH button.",
+            "Shoot with D on keyboard or the SHOOT button.",
+            "Tackle and cross with A on keyboard or the TACKLE button.",
+            "Pause with Esc or the pause button to change the camera and check live stats.",
             "Pick AWAY under 'You Control' to take charge of the visiting side."
         };
 
@@ -108,15 +108,10 @@ namespace FStudio.UIToolkit {
                 return;
             }
 
-            // Restore focus for pad / keyboard users after the mouse cleared it.
+            // Restore focus for keyboard users after the mouse cleared it.
             var keyboard = Keyboard.current;
-            var gamepad = Gamepad.current;
 
-            var navigationInput =
-                (keyboard != null && keyboard.anyKey.wasPressedThisFrame) ||
-                (gamepad != null && gamepad.wasUpdatedThisFrame);
-
-            if (navigationInput) {
+            if (keyboard != null && keyboard.anyKey.wasPressedThisFrame) {
                 CISNavigation.EnsureFocus();
             }
         }

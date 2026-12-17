@@ -1,4 +1,4 @@
-CIS Soccer UI fonts
+Soccer UI fonts
 ===================
 
 Oswald-Bold.ttf

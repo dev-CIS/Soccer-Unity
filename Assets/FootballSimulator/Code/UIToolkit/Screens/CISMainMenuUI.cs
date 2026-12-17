@@ -19,15 +19,15 @@ namespace FStudio.UIToolkit {
         private const string PrefHome = "CIS_LAST_HOME_TEAM";
         private const string PrefAway = "CIS_LAST_AWAY_TEAM";
 
-        private static readonly (string action, string[] keys)[] GamepadControls = {
-            ("Move player", new[] { "L-STICK" }),
+        private static readonly (string action, string[] keys)[] TouchControls = {
+            ("Move player", new[] { "DRAG LEFT SIDE" }),
             ("Pass", new[] { "A" }),
             ("Through pass", new[] { "Y" }),
             ("Shoot", new[] { "X" }),
             ("Tackle / Cross", new[] { "B" }),
-            ("Switch player", new[] { "LB" }),
-            ("Tactic: defensive / attacking", new[] { "D-PAD LEFT", "D-PAD RIGHT" }),
-            ("Pause", new[] { "START" })
+            ("Switch player", new[] { "SWITCH" }),
+            ("Tactic: defensive / attacking", new[] { "TACTIC <", "TACTIC >" }),
+            ("Pause", new[] { "PAUSE" })
         };
 
         private static readonly (string action, string[] keys)[] KeyboardControls = {
@@ -441,7 +441,7 @@ namespace FStudio.UIToolkit {
                 OnCancel = () => ShowPage(hub)
             };
 
-            FillControls(CISUI.Q<VisualElement>(root, "controls-gamepad"), GamepadControls);
+            FillControls(CISUI.Q<VisualElement>(root, "controls-touch"), TouchControls);
             FillControls(CISUI.Q<VisualElement>(root, "controls-keyboard"), KeyboardControls);
 
             var back = CISUI.Q<CISButton>(root, "controls-back");

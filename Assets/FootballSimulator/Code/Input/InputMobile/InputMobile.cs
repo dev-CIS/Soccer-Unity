@@ -9,13 +9,18 @@ using ETouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 namespace FStudio.Input {
     /// <summary>
     /// Mobile touch controls (UI Toolkit). A floating joystick plus action
-    /// buttons that feed the same virtual gamepad controls the old uGUI
-    /// on-screen stick / buttons used, so the match input code is unchanged.
+    /// buttons that drive the match input directly: no virtual device is involved,
+    /// so pressing a button can never switch control schemes or drop the joystick.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     internal class InputMobile : MonoBehaviour {
         private const string MATCH_ENGINE_ACTION_MAP = "MatchEngine";
         private const string PressedClass = "touch__btn--pressed";
         private const float StickRadius = 90f;
+
+        // finger jitter around the centre is ignored, full speed comes just before the rim.
+        private const float StickDeadzone = 0.125f;
+        private const float StickFull = 0.925f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         internal static void Load() {
@@ -30,7 +35,6 @@ namespace FStudio.Input {
         private VisualElement stickBase;
         private VisualElement stickKnob;
 
-        private readonly List<CISOnScreenControl> mainControls = new List<CISOnScreenControl>();
         private readonly List<ButtonTarget> buttons = new List<ButtonTarget>();
 
         // Touches are read straight from the Input System instead of through UI
@@ -41,9 +45,6 @@ namespace FStudio.Input {
         private readonly HashSet<int> ignoredTouches = new HashSet<int>();
         private readonly List<int> staleTouches = new List<int>();
         private readonly HashSet<int> liveTouches = new HashSet<int>();
-
-        private CISOnScreenControl stick;
-        private CISOnScreenControl pauseControl;
 
         private const int NoKey = -1;
         private const int MouseKey = -2;
@@ -59,6 +60,12 @@ namespace FStudio.Input {
         private void Awake() {
             EnhancedTouchSupport.Enable();
 
+#if UNITY_IOS && !UNITY_EDITOR
+            // Both thumbs rest near the screen edges: without this iOS delays or cancels
+            // those touches while it waits for a system swipe.
+            UnityEngine.iOS.Device.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
+#endif
+
             var document = CISUI.CreateDocument(transform, "TouchControls", CISUI.SortTouch);
             var root = document.rootVisualElement;
 
@@ -68,18 +75,17 @@ namespace FStudio.Input {
             stickBase = root.Q("touch-stick-base");
             stickKnob = root.Q("touch-stick-knob");
 
-            stick = CISOnScreenControl.Create(transform, "<Gamepad>/leftStick");
-            mainControls.Add(stick);
             BindStick();
 
-            BindButton(root.Q("touch-a"), "<XInputController>/buttonSouth", true);
-            BindButton(root.Q("touch-b"), "<XInputController>/buttonEast", true);
-            BindButton(root.Q("touch-x"), "<XInputController>/buttonWest", true);
-            BindButton(root.Q("touch-y"), "<XInputController>/buttonNorth", true);
-            BindButton(root.Q("touch-lb"), "<XInputController>/leftShoulder", true);
-            BindButton(root.Q("touch-tactic-down"), "<XInputController>/dpad/left", true);
-            BindButton(root.Q("touch-tactic-up"), "<XInputController>/dpad/right", true);
-            pauseControl = BindButton(pauseButton, "<XInputController>/start", false);
+            BindButton(root.Q("touch-a"), true, "Pass");
+            // same button, with or without the ball.
+            BindButton(root.Q("touch-b"), true, "Tackle", "Cross");
+            BindButton(root.Q("touch-x"), true, "Shoot");
+            BindButton(root.Q("touch-y"), true, "ThroughtPass");
+            BindButton(root.Q("touch-lb"), true, "ChangePlayer");
+            BindButton(root.Q("touch-tactic-down"), true, "ChangeTacticLow");
+            BindButton(root.Q("touch-tactic-up"), true, "ChangeTacticHigh");
+            BindButton(pauseButton, false, "Pause");
 
             Apply(false, false);
         }
@@ -93,11 +99,7 @@ namespace FStudio.Input {
                 var matchEngineActive = MatchManager.Current != null;
                 var hasUserTeam = MatchManager.Current?.UserTeam != null;
 
-                var activeSchema = GameInput.ActiveSchema;
-                var inMatch = GameInput.ActiveMap == MATCH_ENGINE_ACTION_MAP &&
-                    activeSchema != "GamePad" &&
-                    activeSchema != "XBoxController" &&
-                    matchEngineActive;
+                var inMatch = GameInput.ActiveMap == MATCH_ENGINE_ACTION_MAP && matchEngineActive;
 
                 mainEnabled = inMatch && hasUserTeam;
                 cancelEnabled = inMatch;
@@ -144,15 +146,12 @@ namespace FStudio.Input {
                 var id = touch.touchId;
                 liveTouches.Add(id);
 
-                if (touchButtons.ContainsKey(id) || ignoredTouches.Contains(id)) {
-                    if (id == stickKey) {
-                        MoveStick(StickLocal(touch.screenPosition) - stickOrigin);
-                    }
+                if (id == stickKey) {
+                    MoveStick(StickLocal(touch.screenPosition) - stickOrigin);
                     continue;
                 }
 
-                if (id == stickKey) {
-                    MoveStick(StickLocal(touch.screenPosition) - stickOrigin);
+                if (touchButtons.ContainsKey(id) || ignoredTouches.Contains(id)) {
                     continue;
                 }
 
@@ -195,8 +194,8 @@ namespace FStudio.Input {
                     return false;
                 }
 
-                button.Press(id);
                 touchButtons[id] = button;
+                button.Press(id);
                 return true;
             }
 
@@ -229,30 +228,24 @@ namespace FStudio.Input {
 
             ReleaseAll();
 
-            CISUI.SetVisible(controls, main);
-            CISUI.SetVisible(pauseButton, cancel);
-
-            foreach (var control in mainControls) {
-                control.SetActive(main);
+            // fingers already down belong to the previous screen (e.g. the tap on
+            // Resume): they must not press whatever control appears under them.
+            foreach (var touch in ETouch.activeTouches) {
+                ignoredTouches.Add(touch.touchId);
             }
 
-            pauseControl.SetActive(cancel);
+            CISUI.SetVisible(controls, main);
+            CISUI.SetVisible(pauseButton, cancel);
         }
 
         // ------------------------------------------------------------------ buttons
 
-        private CISOnScreenControl BindButton(VisualElement element, string controlPath, bool isMainControl) {
-            var control = CISOnScreenControl.Create(transform, controlPath);
-
-            if (isMainControl) {
-                mainControls.Add(control);
-            }
-
+        private void BindButton(VisualElement element, bool isMainControl, params string[] actions) {
             if (element == null) {
-                return control;
+                return;
             }
 
-            var button = new ButtonTarget(element, control, isMainControl);
+            var button = new ButtonTarget(element, isMainControl, actions);
             buttons.Add(button);
 
             // mouse only (editor / desktop); touches are handled in ProcessTouches.
@@ -295,8 +288,6 @@ namespace FStudio.Input {
             });
 
             element.RegisterCallback<PointerCaptureOutEvent>(evt => ReleaseMouse());
-
-            return control;
         }
 
         private static bool IsTouch(IPointerEvent evt) {
@@ -368,7 +359,8 @@ namespace FStudio.Input {
             stickKnob.style.translate = new Translate(delta.x, delta.y, 0);
 
             // UI space grows downwards, stick "up" is positive.
-            stick.Move(new Vector2(delta.x, -delta.y) / StickRadius);
+            var value = new Vector2(delta.x, -delta.y) / StickRadius;
+            GameInput.TouchMove = value.normalized * Mathf.InverseLerp(StickDeadzone, StickFull, value.magnitude);
         }
 
         private void ReleaseStick() {
@@ -387,7 +379,7 @@ namespace FStudio.Input {
             stickBase.style.bottom = StyleKeyword.Null;
             stickBase.RemoveFromClassList("touch__stick-base--active");
 
-            stick.Release();
+            GameInput.TouchMove = Vector2.zero;
         }
 
         private sealed class ButtonTarget {
@@ -395,18 +387,18 @@ namespace FStudio.Input {
             public readonly bool Main;
             public int Key = NoKey;
 
-            private readonly CISOnScreenControl control;
+            private readonly string[] actions;
 
-            public ButtonTarget(VisualElement element, CISOnScreenControl control, bool main) {
+            public ButtonTarget(VisualElement element, bool main, string[] actions) {
                 Element = element;
-                this.control = control;
+                this.actions = actions;
                 Main = main;
             }
 
             public void Press(int key) {
                 Key = key;
                 Element.AddToClassList(PressedClass);
-                control.Press(true);
+                Send(true);
             }
 
             public void Release() {
@@ -416,7 +408,18 @@ namespace FStudio.Input {
 
                 Key = NoKey;
                 Element.RemoveFromClassList(PressedClass);
-                control.Press(false);
+                Send(false);
+            }
+
+            private void Send(bool pressed) {
+                foreach (var action in actions) {
+                    try {
+                        InputListener.Dispatch(action, pressed);
+                    } catch (System.Exception e) {
+                        // a failing action must not stop the other fingers from being tracked.
+                        Debug.LogException(e);
+                    }
+                }
             }
         }
     }

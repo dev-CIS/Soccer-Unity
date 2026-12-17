@@ -11,7 +11,6 @@ using FStudio.UI.Events;
 using FStudio.UI.MatchThemes.MatchEvents;
 using Shared.Responses;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace FStudio.UIToolkit {
@@ -64,7 +63,6 @@ namespace FStudio.UIToolkit {
         private VisualElement pauseStats;
         private CISSpinner pauseCamera, pauseQuality, pauseVolume;
         private CISButton pauseResume;
-        private float pauseOpenedAt;
 
         // full time
         private CISCrest ftHomeCrest, ftAwayCrest;
@@ -135,15 +133,6 @@ namespace FStudio.UIToolkit {
 
         private void Update() {
             liveStats?.Tick();
-
-            // Start on a gamepad also resumes (Esc / B arrive as navigation cancel).
-            if (pause != null && pause.IsOpen && !leaveDialog.IsOpen &&
-                Time.unscaledTime - pauseOpenedAt > 0.3f) {
-                var gamepad = Gamepad.current;
-                if (gamepad != null && gamepad.startButton.wasPressedThisFrame) {
-                    Resume();
-                }
-            }
         }
 
         // =====================================================================
@@ -653,7 +642,6 @@ namespace FStudio.UIToolkit {
             var (homeColor, awayColor) = KitColors();
             CISStatsView.Build(pauseStats, MatchManager.Statistics, homeColor, awayColor);
 
-            pauseOpenedAt = Time.unscaledTime;
             pause.Show(pauseResume);
         }
 

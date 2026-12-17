@@ -1,5 +1,5 @@
 /* =====================================================================
-   CIS SOCCER — core design system
+   SOCCER — core design system
    Tokens, typography, shared controls. Every UI document root carries
    the .cis-root class so the variables below cascade to all screens.
    ===================================================================== */

@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace FStudio.UIToolkit {
     /// <summary>
-    /// Shared runtime plumbing for every UI Toolkit document in CIS Soccer:
+    /// Shared runtime plumbing for every UI Toolkit document in Soccer:
     /// one panel, one theme, layout loading and a few element helpers.
     /// </summary>
     public static class CISUI {

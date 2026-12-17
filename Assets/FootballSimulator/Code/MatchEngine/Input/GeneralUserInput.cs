@@ -1,5 +1,4 @@
 ﻿using FStudio.Input;
-using UnityEngine.InputSystem;
 
 namespace FStudio.MatchEngine.Input {
     internal class GeneralUserInput : InputListener {
@@ -11,7 +10,11 @@ namespace FStudio.MatchEngine.Input {
             Clear();
         }
 
-        private bool PauseInput(InputAction.CallbackContext ctx) {
+        private bool PauseInput(bool pressed) {
+            if (!pressed) {
+                return false;
+            }
+
             MatchPause.Pause();
 
             return true;

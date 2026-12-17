@@ -46,6 +46,8 @@ namespace FStudio.MatchEngine.Input {
         /// </summary>
         private Vector3 direction;
 
+        private readonly InputAction moveAction;
+
         private readonly CISPlayerIndicator inputPointer;
 
         public TeamInputListener(
@@ -57,7 +59,7 @@ namespace FStudio.MatchEngine.Input {
             inputPointer = CISPlayerIndicator.Create(playerIndex);
 
             // create direction listener.
-            RegisterAction("Move", MoveInput);
+            moveAction = FindAction("Move");
             RegisterAction("ChangePlayer", ChangePlayerInput);
             RegisterAction("Pass", PassInput);
             RegisterAction("ThroughtPass", ThroughtPass);
@@ -75,12 +77,20 @@ namespace FStudio.MatchEngine.Input {
             Clear();
         }
 
-        private bool ChangeTacticHighInput(InputAction.CallbackContext ctx) {
+        private bool ChangeTacticHighInput(bool pressed) {
+            if (!pressed) {
+                return false;
+            }
+
             UpdateTactic(true);
             return true;
         }
 
-        private bool ChangeTacticLowInput(InputAction.CallbackContext ctx) {
+        private bool ChangeTacticLowInput(bool pressed) {
+            if (!pressed) {
+                return false;
+            }
+
             UpdateTactic(false);
             return true;
         }
@@ -100,24 +110,25 @@ namespace FStudio.MatchEngine.Input {
             EventManager.Trigger(new TeamChangedTactic(MatchManager.Current.UserTeam, newTactic));
         }
 
-        private bool MoveInput (InputAction.CallbackContext ctx) {
-            if (MatchPause.IsPaused) {
-                return false;
-            }
-
-            if (ActivePlayer == null || !ActivePlayer.PlayerController.IsPhysicsEnabled) {
+        /// <summary>
+        /// Reads the movement input. Polled every tick instead of reacting to change
+        /// events, so a missed event can never leave the player running on its own.
+        /// </summary>
+        private void UpdateDirection () {
+            if (MatchPause.IsPaused || ActivePlayer == null || !ActivePlayer.PlayerController.IsPhysicsEnabled) {
                 direction = Vector3.zero;
-                return true;
+                return;
             }
 
-            var value = ctx.ReadValue<Vector2>();
+            var value = GameInput.TouchMove;
 
-            var camMod = CameraSystem.Current.transform.rotation;
-            var camMul = Quaternion.Euler(0, camMod.eulerAngles.y, 0);
+            if (value == Vector2.zero && moveAction != null) {
+                value = moveAction.ReadValue<Vector2>();
+            }
+
+            var camMul = Quaternion.Euler(0, CameraSystem.Current.transform.eulerAngles.y, 0);
 
             direction = camMul * new Vector3(value.x, 0, value.y);
-
-            return true;
         }
 
         private void ActivatePlayerBehaviour<T>() where T : BaseBehaviour, IInputBehaviour {
@@ -150,46 +161,46 @@ namespace FStudio.MatchEngine.Input {
             ActivePlayer.ResetBehaviours();
         }
 
-        private bool PassInput(InputAction.CallbackContext ctx) {
+        private bool PassInput(bool pressed) {
             if (MatchPause.IsPaused) {
                 return false;
             }
-
-            var value = ctx.ReadValue<float>();
 
             if (ActivePlayer == null || 
                 !ActivePlayer.PlayerController.IsPhysicsEnabled) {
                 return true;
             }
 
-            if (value == 1) {
+            if (pressed) {
                 ActivatePlayerBehaviour<InputShortPassBehaviour>();
             }
 
             return true;
         }
 
-        private bool ShootInput (InputAction.CallbackContext ctx) {
+        private bool ShootInput (bool pressed) {
             if (MatchPause.IsPaused) {
                 return false;
             }
-
-            var value = ctx.ReadValue<float>();
 
             if (ActivePlayer == null || 
                 !ActivePlayer.PlayerController.IsPhysicsEnabled) {
                 return true;
             }
 
-            if (value == 1) {
+            if (pressed) {
                 ActivatePlayerBehaviour<InputShootBehaviour>();
             }
 
             return true;
         }
 
-        private bool ThroughtPass (InputAction.CallbackContext ctx) {
+        private bool ThroughtPass (bool pressed) {
             if (MatchPause.IsPaused) {
+                return false;
+            }
+
+            if (!pressed) {
                 return false;
             }
 
@@ -206,12 +217,10 @@ namespace FStudio.MatchEngine.Input {
             return true;
         }
 
-        private bool CrossInput (InputAction.CallbackContext ctx) {
+        private bool CrossInput (bool pressed) {
             if (MatchPause.IsPaused) {
                 return false;
             }
-
-            var value = ctx.ReadValue<float>();
 
             if (ActivePlayer == null ||
                 !ActivePlayer.PlayerController.IsPhysicsEnabled) {
@@ -222,7 +231,7 @@ namespace FStudio.MatchEngine.Input {
                 return false;
             }
 
-            if (value == 1) {
+            if (pressed) {
                 ActivatePlayerBehaviour<InputCrossBehaviour>();
                 return true;
             }
@@ -230,7 +239,7 @@ namespace FStudio.MatchEngine.Input {
             return false;
         }
 
-        private bool TackleInput(InputAction.CallbackContext ctx) {
+        private bool TackleInput(bool pressed) {
             if (MatchPause.IsPaused) {
                 return false;
             }
@@ -243,7 +252,7 @@ namespace FStudio.MatchEngine.Input {
                 return false;
             }
 
-            if (ctx.control.IsPressed()) {
+            if (pressed) {
                 Debug.Log("[TackleInput] Tackle on");
                 ActivatePlayerBehaviour<InputTackleBehaviour>();
             } else {
@@ -254,13 +263,12 @@ namespace FStudio.MatchEngine.Input {
             return true;
         }
 
-        private bool ChangePlayerInput(InputAction.CallbackContext ctx) {
+        private bool ChangePlayerInput(bool pressed) {
             if (MatchPause.IsPaused) {
                 return false;
             }
 
-            var value = ctx.ReadValue<float>();
-            if (value == 1) {
+            if (pressed) {
                 Debug.Log("[TeamInputListener] Change Player");
                 AssignPlayer();
             }
@@ -341,6 +349,8 @@ namespace FStudio.MatchEngine.Input {
             if (ActivePlayer == null) {
                 return;
             }
+
+            UpdateDirection();
 
             if (direction.magnitude > 0.2f) {
                 m_lastValidDirection = direction;

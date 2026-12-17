@@ -1,5 +1,5 @@
 /* =====================================================================
-   CIS SOCCER — overlay layer: loading curtain, toast, error dialog
+   SOCCER — overlay layer: loading curtain, toast, error dialog
    ===================================================================== */
 
 .curtain {

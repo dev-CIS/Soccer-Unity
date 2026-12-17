@@ -48,14 +48,14 @@
                 <ui:VisualElement class="cis-grow" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-hints" picking-mode="Ignore">
                     <ui:VisualElement class="cis-hint" picking-mode="Ignore">
-                        <ui:VisualElement class="cis-keycap cis-keycap--a" picking-mode="Ignore">
-                            <ui:Label text="A" class="cis-keycap__text" picking-mode="Ignore" />
+                        <ui:VisualElement class="cis-keycap" picking-mode="Ignore">
+                            <ui:Label text="ENTER" class="cis-keycap__text" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label text="SELECT" class="cis-hint__label" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="cis-hint" picking-mode="Ignore">
-                        <ui:VisualElement class="cis-keycap cis-keycap--b" picking-mode="Ignore">
-                            <ui:Label text="B" class="cis-keycap__text" picking-mode="Ignore" />
+                        <ui:VisualElement class="cis-keycap" picking-mode="Ignore">
+                            <ui:Label text="ESC" class="cis-keycap__text" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label text="BACK" class="cis-hint__label" picking-mode="Ignore" />
                     </ui:VisualElement>

@@ -31,7 +31,7 @@
                 <ui:VisualElement name="page-hub" class="page hub">
                     <ui:VisualElement class="hub__intro" picking-mode="Ignore">
                         <ui:Label text="WELCOME TO" class="cis-eyebrow" picking-mode="Ignore" />
-                        <ui:Label text="CIS SOCCER" class="hub__headline" picking-mode="Ignore" />
+                        <ui:Label text="SOCCER" class="hub__headline" picking-mode="Ignore" />
                         <ui:VisualElement class="hub__underline cis-grad-accent" picking-mode="Ignore" />
                         <ui:Label text="Pick two clubs, set the conditions and take the pitch." class="hub__sub" picking-mode="Ignore" />
                     </ui:VisualElement>
@@ -78,7 +78,7 @@
                                 <cis:CISIcon kind="Exit" class="tile__icon" picking-mode="Ignore" />
                                 <ui:VisualElement class="tile__body" picking-mode="Ignore">
                                     <ui:Label text="QUIT" class="tile__title" picking-mode="Ignore" />
-                                    <ui:Label text="Close CIS Soccer" class="tile__desc" picking-mode="Ignore" />
+                                    <ui:Label text="Close Soccer" class="tile__desc" picking-mode="Ignore" />
                                 </ui:VisualElement>
                                 <cis:CISIcon kind="ChevronRight" class="tile__chevron" picking-mode="Ignore" />
                                 <ui:VisualElement class="tile__bar" picking-mode="Ignore" />
@@ -146,9 +146,9 @@
                         <ui:VisualElement class="controls__panel cis-panel" picking-mode="Ignore">
                             <ui:VisualElement class="controls__head" picking-mode="Ignore">
                                 <cis:CISIcon kind="Gamepad" class="controls__head-icon" picking-mode="Ignore" />
-                                <ui:Label text="GAMEPAD" class="section-title" picking-mode="Ignore" />
+                                <ui:Label text="TOUCH" class="section-title" picking-mode="Ignore" />
                             </ui:VisualElement>
-                            <ui:VisualElement name="controls-gamepad" class="controls__list" picking-mode="Ignore" />
+                            <ui:VisualElement name="controls-touch" class="controls__list" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement class="controls__panel cis-panel" picking-mode="Ignore">
                             <ui:VisualElement class="controls__head" picking-mode="Ignore">
@@ -168,7 +168,7 @@
                     <ui:VisualElement class="cis-modal">
                         <ui:VisualElement class="cis-modal__accent quit__accent" picking-mode="Ignore" />
                         <ui:Label text="QUIT GAME" class="cis-modal__title cis-display" picking-mode="Ignore" />
-                        <ui:Label text="Are you sure you want to close CIS Soccer?" class="cis-modal__body" picking-mode="Ignore" />
+                        <ui:Label text="Are you sure you want to close Soccer?" class="cis-modal__body" picking-mode="Ignore" />
                         <ui:VisualElement class="cis-modal__actions" picking-mode="Ignore">
                             <cis:CISButton name="quit-no" label="STAY" icon="Back" />
                             <cis:CISButton name="quit-yes" label="QUIT" icon="Exit" class="cis-btn--danger" />
@@ -179,7 +179,7 @@
 
             <!-- ============ FOOTER ============ -->
             <ui:VisualElement class="menu__footer cis-safe-bar" picking-mode="Ignore">
-                <ui:Label text="CIS SOCCER  ·  DEMO PROJECT" class="menu__footer-text" picking-mode="Ignore" />
+                <ui:Label text="SOCCER  ·  DEMO PROJECT" class="menu__footer-text" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-grow" picking-mode="Ignore" />
                 <ui:VisualElement class="cis-hints" picking-mode="Ignore">
                     <ui:VisualElement class="cis-hint" picking-mode="Ignore">
@@ -190,14 +190,14 @@
                         <ui:Label text="CHANGE" class="cis-hint__label" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="cis-hint" picking-mode="Ignore">
-                        <ui:VisualElement class="cis-keycap cis-keycap--a" picking-mode="Ignore">
-                            <ui:Label text="A" class="cis-keycap__text" picking-mode="Ignore" />
+                        <ui:VisualElement class="cis-keycap" picking-mode="Ignore">
+                            <ui:Label text="ENTER" class="cis-keycap__text" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label text="SELECT" class="cis-hint__label" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="cis-hint" picking-mode="Ignore">
-                        <ui:VisualElement class="cis-keycap cis-keycap--b" picking-mode="Ignore">
-                            <ui:Label text="B" class="cis-keycap__text" picking-mode="Ignore" />
+                        <ui:VisualElement class="cis-keycap" picking-mode="Ignore">
+                            <ui:Label text="ESC" class="cis-keycap__text" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label text="BACK" class="cis-hint__label" picking-mode="Ignore" />
                     </ui:VisualElement>
