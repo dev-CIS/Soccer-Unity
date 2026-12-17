@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using FStudio.MatchEngine;
 using FStudio.UIToolkit;
 using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.UIElements;
+using ETouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace FStudio.Input {
     /// <summary>
@@ -29,18 +31,34 @@ namespace FStudio.Input {
         private VisualElement stickKnob;
 
         private readonly List<CISOnScreenControl> mainControls = new List<CISOnScreenControl>();
-        private readonly List<System.Action> releaseActions = new List<System.Action>();
+        private readonly List<ButtonTarget> buttons = new List<ButtonTarget>();
+
+        // Touches are read straight from the Input System instead of through UI
+        // Toolkit pointer events: the UI Toolkit pipeline in this Unity version does
+        // not reliably deliver several simultaneous touches, so a second finger
+        // (a button) would cancel the first (the stick). Mouse still uses UI Toolkit.
+        private readonly Dictionary<int, ButtonTarget> touchButtons = new Dictionary<int, ButtonTarget>();
+        private readonly HashSet<int> ignoredTouches = new HashSet<int>();
+        private readonly List<int> staleTouches = new List<int>();
+        private readonly HashSet<int> liveTouches = new HashSet<int>();
 
         private CISOnScreenControl stick;
         private CISOnScreenControl pauseControl;
 
-        private int stickPointer = -1;
+        private const int NoKey = -1;
+        private const int MouseKey = -2;
+
+        // identifies what drives the stick: MouseKey or a touch id.
+        private int stickKey = NoKey;
+        private int stickMousePointer = -1;
         private Vector2 stickOrigin;
 
         private bool mainVisible = true;
         private bool cancelVisible = true;
 
         private void Awake() {
+            EnhancedTouchSupport.Enable();
+
             var document = CISUI.CreateDocument(transform, "TouchControls", CISUI.SortTouch);
             var root = document.rootVisualElement;
 
@@ -91,16 +109,125 @@ namespace FStudio.Input {
             if (mainEnabled != mainVisible || cancelEnabled != cancelVisible) {
                 Apply(mainEnabled, cancelEnabled);
             }
+
+            ProcessTouches();
+        }
+
+        private void OnDisable() {
+            ReleaseAll();
+        }
+
+        private void ReleaseAll() {
+            foreach (var button in buttons) {
+                button.Release();
+            }
+
+            touchButtons.Clear();
+            ignoredTouches.Clear();
+            ReleaseStick();
+        }
+
+        // ------------------------------------------------------------------ touch
+
+        private void ProcessTouches() {
+            var activeTouches = ETouch.activeTouches;
+
+            if (activeTouches.Count == 0 && touchButtons.Count == 0 && ignoredTouches.Count == 0 &&
+                stickKey == NoKey) {
+                return;
+            }
+
+            liveTouches.Clear();
+
+            for (var i = 0; i < activeTouches.Count; i++) {
+                var touch = activeTouches[i];
+                var id = touch.touchId;
+                liveTouches.Add(id);
+
+                if (touchButtons.ContainsKey(id) || ignoredTouches.Contains(id)) {
+                    if (id == stickKey) {
+                        MoveStick(StickLocal(touch.screenPosition) - stickOrigin);
+                    }
+                    continue;
+                }
+
+                if (id == stickKey) {
+                    MoveStick(StickLocal(touch.screenPosition) - stickOrigin);
+                    continue;
+                }
+
+                // first time we see this finger: decide what it owns, once.
+                if (!BeginTouch(id, touch.startScreenPosition)) {
+                    ignoredTouches.Add(id);
+                }
+            }
+
+            // fingers that lifted (or were cancelled) are no longer active.
+            staleTouches.Clear();
+            foreach (var id in touchButtons.Keys) {
+                if (!liveTouches.Contains(id)) {
+                    staleTouches.Add(id);
+                }
+            }
+
+            foreach (var id in staleTouches) {
+                touchButtons[id].Release();
+                touchButtons.Remove(id);
+            }
+
+            ignoredTouches.RemoveWhere(id => !liveTouches.Contains(id));
+
+            if (stickKey >= 0 && !liveTouches.Contains(stickKey)) {
+                ReleaseStick();
+            }
+        }
+
+        private bool BeginTouch(int id, Vector2 screenPosition) {
+            var panelPosition = ScreenToPanel(screenPosition);
+
+            foreach (var button in buttons) {
+                if (!IsTargetEnabled(button) || !button.Element.worldBound.Contains(panelPosition)) {
+                    continue;
+                }
+
+                if (button.Key != NoKey) {
+                    // already held by another finger: swallow this one.
+                    return false;
+                }
+
+                button.Press(id);
+                touchButtons[id] = button;
+                return true;
+            }
+
+            if (stickZone != null && mainVisible && stickKey == NoKey &&
+                stickZone.worldBound.Contains(panelPosition)) {
+                BeginStick(id, stickZone.WorldToLocal(panelPosition));
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool IsTargetEnabled(ButtonTarget button) {
+            return button.Main ? mainVisible : cancelVisible;
+        }
+
+        private Vector2 ScreenToPanel(Vector2 screenPosition) {
+            // screen space is bottom-left based, the panel is top-left based.
+            var scale = Mathf.Max(0.0001f, CISUI.PanelSettings.scale);
+            return new Vector2(screenPosition.x, Screen.height - screenPosition.y) / scale;
+        }
+
+        private Vector2 StickLocal(Vector2 screenPosition) {
+            return stickZone.WorldToLocal(ScreenToPanel(screenPosition));
         }
 
         private void Apply(bool main, bool cancel) {
             mainVisible = main;
             cancelVisible = cancel;
 
-            foreach (var release in releaseActions) {
-                release();
-            }
-            ReleaseStick();
+            ReleaseAll();
 
             CISUI.SetVisible(controls, main);
             CISUI.SetVisible(pauseButton, cancel);
@@ -125,51 +252,55 @@ namespace FStudio.Input {
                 return control;
             }
 
-            var pointer = -1;
+            var button = new ButtonTarget(element, control, isMainControl);
+            buttons.Add(button);
 
-            void Release() {
-                if (pointer == -1) {
+            // mouse only (editor / desktop); touches are handled in ProcessTouches.
+            var mousePointer = -1;
+
+            void ReleaseMouse() {
+                if (button.Key != MouseKey) {
                     return;
                 }
 
-                if (element.HasPointerCapture(pointer)) {
-                    element.ReleasePointer(pointer);
+                if (mousePointer != -1 && element.HasPointerCapture(mousePointer)) {
+                    element.ReleasePointer(mousePointer);
                 }
 
-                pointer = -1;
-                element.RemoveFromClassList(PressedClass);
-                control.Press(false);
+                mousePointer = -1;
+                button.Release();
             }
 
             element.RegisterCallback<PointerDownEvent>(evt => {
-                if (pointer != -1) {
+                if (IsTouch(evt) || button.Key != NoKey) {
                     return;
                 }
 
-                pointer = evt.pointerId;
-                element.CapturePointer(pointer);
-                element.AddToClassList(PressedClass);
-                control.Press(true);
+                mousePointer = evt.pointerId;
+                element.CapturePointer(mousePointer);
+                button.Press(MouseKey);
                 evt.StopPropagation();
             });
 
             element.RegisterCallback<PointerUpEvent>(evt => {
-                if (evt.pointerId == pointer) {
-                    Release();
+                if (!IsTouch(evt) && evt.pointerId == mousePointer) {
+                    ReleaseMouse();
                 }
             });
 
             element.RegisterCallback<PointerCancelEvent>(evt => {
-                if (evt.pointerId == pointer) {
-                    Release();
+                if (!IsTouch(evt) && evt.pointerId == mousePointer) {
+                    ReleaseMouse();
                 }
             });
 
-            element.RegisterCallback<PointerCaptureOutEvent>(evt => Release());
-
-            releaseActions.Add(Release);
+            element.RegisterCallback<PointerCaptureOutEvent>(evt => ReleaseMouse());
 
             return control;
+        }
+
+        private static bool IsTouch(IPointerEvent evt) {
+            return evt.pointerType == UnityEngine.UIElements.PointerType.touch;
         }
 
         // ------------------------------------------------------------------ joystick
@@ -179,28 +310,20 @@ namespace FStudio.Input {
                 return;
             }
 
+            // mouse only (editor / desktop); touches are handled in ProcessTouches.
             stickZone.RegisterCallback<PointerDownEvent>(evt => {
-                if (stickPointer != -1) {
+                if (IsTouch(evt) || stickKey != NoKey) {
                     return;
                 }
 
-                stickPointer = evt.pointerId;
-                stickZone.CapturePointer(stickPointer);
-
-                // the stick re-centres under the thumb.
-                stickOrigin = evt.localPosition;
-                var half = stickBase.resolvedStyle.width * 0.5f;
-                stickBase.style.left = stickOrigin.x - half;
-                stickBase.style.top = stickOrigin.y - half;
-                stickBase.style.bottom = StyleKeyword.Auto;
-                stickBase.AddToClassList("touch__stick-base--active");
-
-                MoveStick(Vector2.zero);
+                stickMousePointer = evt.pointerId;
+                stickZone.CapturePointer(stickMousePointer);
+                BeginStick(MouseKey, evt.localPosition);
                 evt.StopPropagation();
             });
 
             stickZone.RegisterCallback<PointerMoveEvent>(evt => {
-                if (evt.pointerId != stickPointer) {
+                if (stickKey != MouseKey || evt.pointerId != stickMousePointer) {
                     return;
                 }
 
@@ -208,18 +331,36 @@ namespace FStudio.Input {
             });
 
             stickZone.RegisterCallback<PointerUpEvent>(evt => {
-                if (evt.pointerId == stickPointer) {
+                if (stickKey == MouseKey && evt.pointerId == stickMousePointer) {
                     ReleaseStick();
                 }
             });
 
             stickZone.RegisterCallback<PointerCancelEvent>(evt => {
-                if (evt.pointerId == stickPointer) {
+                if (stickKey == MouseKey && evt.pointerId == stickMousePointer) {
                     ReleaseStick();
                 }
             });
 
-            stickZone.RegisterCallback<PointerCaptureOutEvent>(evt => ReleaseStick());
+            stickZone.RegisterCallback<PointerCaptureOutEvent>(evt => {
+                if (stickKey == MouseKey) {
+                    ReleaseStick();
+                }
+            });
+        }
+
+        private void BeginStick(int key, Vector2 localPosition) {
+            stickKey = key;
+
+            // the stick re-centres under the thumb.
+            stickOrigin = localPosition;
+            var half = stickBase.resolvedStyle.width * 0.5f;
+            stickBase.style.left = stickOrigin.x - half;
+            stickBase.style.top = stickOrigin.y - half;
+            stickBase.style.bottom = StyleKeyword.Auto;
+            stickBase.AddToClassList("touch__stick-base--active");
+
+            MoveStick(Vector2.zero);
         }
 
         private void MoveStick(Vector2 delta) {
@@ -231,11 +372,14 @@ namespace FStudio.Input {
         }
 
         private void ReleaseStick() {
-            if (stickPointer != -1 && stickZone.HasPointerCapture(stickPointer)) {
-                stickZone.ReleasePointer(stickPointer);
+            var wasMouse = stickKey == MouseKey;
+            stickKey = NoKey;
+
+            if (wasMouse && stickMousePointer != -1 && stickZone.HasPointerCapture(stickMousePointer)) {
+                stickZone.ReleasePointer(stickMousePointer);
             }
 
-            stickPointer = -1;
+            stickMousePointer = -1;
 
             stickKnob.style.translate = new Translate(0, 0, 0);
             stickBase.style.left = StyleKeyword.Null;
@@ -244,6 +388,36 @@ namespace FStudio.Input {
             stickBase.RemoveFromClassList("touch__stick-base--active");
 
             stick.Release();
+        }
+
+        private sealed class ButtonTarget {
+            public readonly VisualElement Element;
+            public readonly bool Main;
+            public int Key = NoKey;
+
+            private readonly CISOnScreenControl control;
+
+            public ButtonTarget(VisualElement element, CISOnScreenControl control, bool main) {
+                Element = element;
+                this.control = control;
+                Main = main;
+            }
+
+            public void Press(int key) {
+                Key = key;
+                Element.AddToClassList(PressedClass);
+                control.Press(true);
+            }
+
+            public void Release() {
+                if (Key == NoKey) {
+                    return;
+                }
+
+                Key = NoKey;
+                Element.RemoveFromClassList(PressedClass);
+                control.Press(false);
+            }
         }
     }
 }
